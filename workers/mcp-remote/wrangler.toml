@@ -1,0 +1,66 @@
+# Hosts the remote MCP server: Streamable HTTP + OAuth, so a client
+# (e.g. Claude's workspace connector) can talk to it over the network with
+# a real GitHub sign-in, no local install required for your editors.
+name = "my-site-mcp-remote"
+main = "index.ts"
+compatibility_date = "2026-07-20"
+
+# Non-secret — identifies which repo the deployed server writes to,
+# no credential involved (same split as the Preview/Scheduler Workers).
+[vars]
+CONTENT_REPO_OWNER = "YOUR_GITHUB_USERNAME"
+CONTENT_REPO_NAME = "YOUR_CONTENT_REPO_NAME"
+# Restricted by default — an internet-facing connector is a different risk
+# profile than the local, interactive, solo-machine server (mcp-server/,
+# which stays full-access by default). This excludes only delete_entry,
+# the one permanently-destructive operation. Widen (or unset entirely, for
+# full access) by editing this list.
+MCP_TOOL_ALLOWLIST = "describe_collections,describe_components,list_entries,read_entry,create_entry,edit_entry,create_branch,discard_draft,publish_content,submit_for_review,restore_entry,rollback_content,add_image_url,add_image_data,read_tokens,edit_tokens,preview"
+
+# workers-oauth-provider's own storage for grants/tokens/pre-registered
+# clients. Create your own with:
+#   wrangler kv namespace create OAUTH_KV
+#   wrangler kv namespace create OAUTH_KV --preview
+# then paste the ids it prints below.
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "YOUR_KV_NAMESPACE_ID"
+preview_id = "YOUR_KV_PREVIEW_NAMESPACE_ID"
+
+[observability]
+enabled = true
+
+# Secrets — set all of them in one run via:
+#   node --env-file-if-exists=.env.local scripts/setup-mcp-remote-secrets.ts
+# (add --dry-run first to see exactly what's still missing). That script
+# generates STATE_SIGNING_KEY/SETUP_SECRET itself and reads the GitHub App
+# values scripts/create-github-app.ts + scripts/find-github-app-installation.ts
+# already wrote to .env.local — including GITHUB_APP_CLIENT_ID/SECRET,
+# which double as the OAuth sign-in identity provider too (the App's own
+# client_id/secret drive the exact same authorize/token flow a separate
+# plain OAuth App would have — no separate OAuth App to create by hand).
+# One manual piece: after the App exists, set its Callback URL (GitHub
+# Apps validate this strictly) at App settings > "Identifying and
+# authorizing users" > Callback URL >
+#   https://YOUR-WORKER-SUBDOMAIN.workers.dev/callback
+# scripts/create-github-app.ts sets this automatically via the manifest's
+# callback_urls field when GITHUB_APP_CALLBACK_URL is set ahead of App
+# creation.
+#
+# What each secret is, for reference:
+#   GITHUB_APP_CLIENT_ID / GITHUB_APP_CLIENT_SECRET — the GitHub App's own
+#     OAuth credentials, doubling as sign-in identity (see above).
+#   STATE_SIGNING_KEY — HMAC-signs the OAuth state round-tripped through GitHub.
+#   GITHUB_APP_ID / GITHUB_APP_PRIVATE_KEY / GITHUB_APP_INSTALLATION_ID — the
+#     GitHub App that actually writes to the content repo (lib/github-app-auth.ts).
+#     Must be installed with repository access scoped to ONLY
+#     CONTENT_REPO_OWNER/CONTENT_REPO_NAME — never this app repo.
+#   SETUP_SECRET — gates the one-time POST /setup-client bootstrap route,
+#     which is what actually mints the real client your connector uses
+#     (@cloudflare/workers-oauth-provider generates its own clientId/
+#     clientSecret there — there's no separate MCP_CLIENT_ID/SECRET to set
+#     ahead of time). Safe to rotate or delete once that route's been
+#     called successfully.
+#   CLOUDFLARE_DEPLOY_HOOK_URL — same value as .env.local's, POSTed after a
+#     successful publish() to trigger a Pages rebuild. Optional — publish()
+#     still succeeds without it (revalidated: false).

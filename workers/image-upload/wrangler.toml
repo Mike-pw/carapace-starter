@@ -1,0 +1,27 @@
+# A small standalone Worker: a paste/drop-to-URL upload page, so an image
+# from your clipboard becomes a real fetchable URL you can paste into a
+# chat with an MCP client, which add_image_url then ingests. Gated by a
+# shared secret, not OAuth — a different trust model than mcp-remote.
+name = "my-site-image-upload"
+main = "index.ts"
+compatibility_date = "2026-07-18"
+
+# Same bucket the build-time image cache (site/image-cache-remote.ts) uses,
+# under its own "tmp/" key prefix — one bucket to manage, not two. Create
+# your own with: wrangler r2 bucket create YOUR_R2_BUCKET_NAME
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "YOUR_R2_BUCKET_NAME"
+
+# Daily sweep of anything left in tmp/ past its TTL — the backstop for
+# uploads that were never actually consumed by add_image_url.
+[triggers]
+crons = ["0 3 * * *"]
+
+[observability]
+enabled = true
+
+# Secret: UPLOAD_SECRET (set via `wrangler secret put UPLOAD_SECRET
+# --config workers/image-upload/wrangler.toml`) — gates the /upload route;
+# requests need Authorization: Bearer <this>, and the upload page itself
+# reads it from its own bookmarked URL's ?secret= query param.

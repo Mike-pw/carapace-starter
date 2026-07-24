@@ -1,0 +1,25 @@
+# Cron-triggered only, no fetch handler — checks scheduled/future-dated
+# posts hourly and triggers a Pages rebuild when one comes due, so a post
+# dated 9am actually goes live at 9am instead of waiting for the next
+# manual publish or push.
+name = "my-site-scheduler"
+main = "index.ts"
+compatibility_date = "2026-07-18"
+
+[triggers]
+crons = ["0 * * * *"]
+
+# Non-secret vars. Secrets (set via `wrangler secret put <NAME> --config
+# workers/scheduler/wrangler.toml`, never committed): GITHUB_APP_ID /
+# GITHUB_APP_PRIVATE_KEY / GITHUB_APP_INSTALLATION_ID (the same GitHub App
+# every other Worker here uses), CLOUDFLARE_API_TOKEN (Account API Token,
+# permission Cloudflare Pages > Read), CLOUDFLARE_DEPLOY_HOOK_URL (Pages
+# project > Settings > Builds & deployments > Deploy Hooks).
+[vars]
+CONTENT_REPO_OWNER = "YOUR_GITHUB_USERNAME"
+CONTENT_REPO_NAME = "YOUR_CONTENT_REPO_NAME"
+CLOUDFLARE_ACCOUNT_ID = "YOUR_CLOUDFLARE_ACCOUNT_ID"
+CLOUDFLARE_PAGES_PROJECT = "YOUR_PAGES_PROJECT_NAME"
+
+[observability]
+enabled = true

@@ -1,0 +1,21 @@
+name = "my-site-preview"
+main = "workers/preview/index.ts"
+compatibility_date = "2026-07-18"
+
+# Non-secret — identifies which repo/branch to read draft content from.
+# The actual credential is a fresh installation token minted per request
+# from your GitHub App (set as secrets below, never here).
+[vars]
+CONTENT_REPO_OWNER = "YOUR_GITHUB_USERNAME"
+CONTENT_REPO_NAME = "YOUR_CONTENT_REPO_NAME"
+# Your real production origin — the preview Worker loads production's
+# actual, current CSS/font files rather than bundling its own copy.
+PRODUCTION_ORIGIN = "https://YOUR_DOMAIN.example"
+
+[observability]
+enabled = true
+
+# Secrets (set via `wrangler secret put <NAME>`, never committed here):
+#   GITHUB_APP_ID / GITHUB_APP_PRIVATE_KEY / GITHUB_APP_INSTALLATION_ID —
+#     the GitHub App that reads your content repo (see workers/mcp-remote/
+#     wrangler.toml's comment for how this App gets created).
