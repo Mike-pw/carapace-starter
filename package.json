@@ -4,17 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file-if-exists=.env.local scripts/pull-content.mjs && node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js dev",
-    "build": "node --env-file-if-exists=.env.local scripts/pull-content.mjs && node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js build",
+    "dev": "node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js pull-content && node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js dev",
+    "build": "node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js pull-content && node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js build",
     "start": "node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit && tsc --noEmit -p workers/mcp-remote/tsconfig.json",
     "mcp": "node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js mcp",
-    "content": "node --env-file-if-exists=.env.local scripts/content-cli.ts",
-    "fonts": "node scripts/fetch-google-fonts.ts",
-    "mcp-remote:create-app": "node --env-file-if-exists=.env.local scripts/create-github-app.ts",
-    "mcp-remote:find-installation": "node --env-file-if-exists=.env.local scripts/find-github-app-installation.ts",
-    "mcp-remote:setup-secrets": "node --env-file-if-exists=.env.local scripts/setup-mcp-remote-secrets.ts",
+    "content": "node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js content",
+    "fonts": "node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js fonts",
+    "mcp-remote:create-app": "node --env-file-if-exists=.env.local setup/create-github-app.ts",
+    "mcp-remote:find-installation": "node --env-file-if-exists=.env.local setup/find-github-app-installation.ts",
+    "mcp-remote:setup-secrets": "node --env-file-if-exists=.env.local setup/setup-mcp-remote-secrets.ts",
     "preview:dev": "wrangler dev",
     "preview:deploy": "wrangler deploy",
     "isr:dev": "wrangler dev --config workers/isr/wrangler.toml",
@@ -27,7 +27,7 @@
     "image-upload:deploy": "wrangler deploy --config workers/image-upload/wrangler.toml"
   },
   "dependencies": {
-    "carapace-cms": "^1.0.3"
+    "carapace-cms": "^1.1.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260719.1",
