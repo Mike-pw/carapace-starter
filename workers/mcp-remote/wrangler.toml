@@ -14,6 +14,9 @@ CONTENT_REPO_NAME = "YOUR_CONTENT_REPO_NAME"
 # CLOUDFLARE_API_TOKEN (the actual credential) is a secret, set below.
 CLOUDFLARE_ACCOUNT_ID = "YOUR_CLOUDFLARE_ACCOUNT_ID"
 CLOUDFLARE_PAGES_PROJECT = "YOUR_PAGES_PROJECT_NAME"
+# The deployed Preview Worker's own origin — preview() appends
+# /draft/<collection>/<slug> to this to build the URL it returns.
+PREVIEW_WORKER_URL = "https://YOUR_PREVIEW_WORKER_SUBDOMAIN.workers.dev"
 # Restricted by default — an internet-facing connector is a different risk
 # profile than the local, interactive, solo-machine server (mcp-server/,
 # which stays full-access by default). This excludes only delete_entry,
