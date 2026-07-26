@@ -14,7 +14,7 @@
     "fonts": "node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js fonts",
     "mcp-remote:create-app": "node --env-file-if-exists=.env.local setup/create-github-app.ts",
     "mcp-remote:find-installation": "node --env-file-if-exists=.env.local setup/find-github-app-installation.ts",
-    "mcp-remote:setup-secrets": "node --env-file-if-exists=.env.local setup/setup-mcp-remote-secrets.ts",
+    "mcp-remote:setup-secrets": "node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js setup-secrets",
     "preview:dev": "wrangler dev",
     "preview:deploy": "wrangler deploy",
     "isr:dev": "wrangler dev --config workers/isr/wrangler.toml",

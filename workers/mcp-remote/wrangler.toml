@@ -10,12 +10,16 @@ compatibility_date = "2026-07-20"
 [vars]
 CONTENT_REPO_OWNER = "YOUR_GITHUB_USERNAME"
 CONTENT_REPO_NAME = "YOUR_CONTENT_REPO_NAME"
+# Non-secret identifiers deploy_status needs to address the Pages API —
+# CLOUDFLARE_API_TOKEN (the actual credential) is a secret, set below.
+CLOUDFLARE_ACCOUNT_ID = "YOUR_CLOUDFLARE_ACCOUNT_ID"
+CLOUDFLARE_PAGES_PROJECT = "YOUR_PAGES_PROJECT_NAME"
 # Restricted by default — an internet-facing connector is a different risk
 # profile than the local, interactive, solo-machine server (mcp-server/,
 # which stays full-access by default). This excludes only delete_entry,
 # the one permanently-destructive operation. Widen (or unset entirely, for
 # full access) by editing this list.
-MCP_TOOL_ALLOWLIST = "describe_collections,describe_components,list_entries,read_entry,create_entry,edit_entry,create_branch,discard_draft,publish_content,submit_for_review,restore_entry,rollback_content,add_image_url,add_image_data,read_tokens,edit_tokens,read_nav,edit_nav,preview,revalidate"
+MCP_TOOL_ALLOWLIST = "describe_collections,describe_components,list_entries,read_entry,create_entry,edit_entry,create_branch,discard_draft,publish_content,submit_for_review,restore_entry,rollback_content,add_image_url,add_image_data,read_tokens,edit_tokens,read_nav,edit_nav,preview,revalidate,deploy_status"
 
 # workers-oauth-provider's own storage for grants/tokens/pre-registered
 # clients. Create your own with:
@@ -31,10 +35,10 @@ preview_id = "00000000000000000000000000000000"
 enabled = true
 
 # Secrets — set all of them in one run via:
-#   node --env-file-if-exists=.env.local scripts/setup-mcp-remote-secrets.ts
+#   node --env-file-if-exists=.env.local node_modules/carapace-cms/bin/carapace.js setup-secrets
 # (add --dry-run first to see exactly what's still missing). That script
-# generates STATE_SIGNING_KEY/SETUP_SECRET itself and reads the GitHub App
-# values scripts/create-github-app.ts + scripts/find-github-app-installation.ts
+# generates STATE_SIGNING_KEY itself and reads the GitHub App
+# values setup/create-github-app.ts + setup/find-github-app-installation.ts
 # already wrote to .env.local — including GITHUB_APP_CLIENT_ID/SECRET,
 # which double as the OAuth sign-in identity provider too (the App's own
 # client_id/secret drive the exact same authorize/token flow a separate
@@ -43,7 +47,7 @@ enabled = true
 # Apps validate this strictly) at App settings > "Identifying and
 # authorizing users" > Callback URL >
 #   https://YOUR-WORKER-SUBDOMAIN.workers.dev/callback
-# scripts/create-github-app.ts sets this automatically via the manifest's
+# setup/create-github-app.ts sets this automatically via the manifest's
 # callback_urls field when GITHUB_APP_CALLBACK_URL is set ahead of App
 # creation.
 #
@@ -55,12 +59,16 @@ enabled = true
 #     GitHub App that actually writes to the content repo (lib/github-app-auth.ts).
 #     Must be installed with repository access scoped to ONLY
 #     CONTENT_REPO_OWNER/CONTENT_REPO_NAME — never this app repo.
-#   SETUP_SECRET — gates the one-time POST /setup-client bootstrap route,
-#     which is what actually mints the real client your connector uses
-#     (@cloudflare/workers-oauth-provider generates its own clientId/
-#     clientSecret there — there's no separate MCP_CLIENT_ID/SECRET to set
-#     ahead of time). Safe to rotate or delete once that route's been
-#     called successfully.
 #   CLOUDFLARE_DEPLOY_HOOK_URL — same value as .env.local's, POSTed after a
 #     successful publish() to trigger a Pages rebuild. Optional — publish()
 #     still succeeds without it (revalidated: false).
+#   CLOUDFLARE_API_TOKEN — a Pages:Read-scoped API token, used only by
+#     deploy_status to read the most recent deployment's real state.
+#     Optional — deploy_status errors clearly without it rather than
+#     blocking anything else.
+#
+# No separate client bootstrap step exists anymore — the Worker uses real
+# OAuth Dynamic Client Registration (index.ts's clientRegistrationCallback),
+# so a connecting client (e.g. Claude's connector) registers itself the
+# normal way. The old admin-gated POST /setup-client route + SETUP_SECRET
+# this comment used to describe were removed 2026-07-25 (DCR roadmap).
