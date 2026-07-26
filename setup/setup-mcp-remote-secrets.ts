@@ -8,20 +8,15 @@ import { execFileSync } from 'node:child_process';
  * run — real automation for spec item 17's "human input needed" list, not
  * just documentation of the `wrangler secret put` commands to type by hand.
  *
- * Values that need no external service (STATE_SIGNING_KEY, SETUP_SECRET)
- * are generated once and persisted to .env.local, so re-running this
- * script later (e.g. after rotating the GitHub App) is idempotent — it
- * reuses what's already there rather than silently generating fresh
- * values.
+ * STATE_SIGNING_KEY is generated once and persisted to .env.local, so
+ * re-running this script later (e.g. after rotating the GitHub App) is
+ * idempotent — it reuses what's already there rather than silently
+ * generating fresh values.
  *
- * Deliberately does NOT generate an MCP_CLIENT_ID/SECRET pair — real bug
- * found and fixed (2026-07-22): @cloudflare/workers-oauth-provider's
- * createClient() always mints its own random clientId/clientSecret and
- * silently ignores any you pass in (confirmed against the library's
- * source, not the docs). The real, usable client credentials only exist
- * after POSTing to the deployed Worker's /setup-client route — see that
- * route's own comments in workers/mcp-remote/github-handler.ts for the
- * full story and why it's now idempotent by clientName.
+ * No client credentials to generate or push here at all — the Worker uses
+ * real OAuth Dynamic Client Registration (index.ts's clientRegistrationCallback),
+ * so Claude's connector registers itself the normal way. Nothing to
+ * bootstrap manually.
  *
  * GITHUB_APP_ID / GITHUB_APP_PRIVATE_KEY / GITHUB_APP_INSTALLATION_ID /
  * GITHUB_APP_CLIENT_ID / GITHUB_APP_CLIENT_SECRET all come from
@@ -62,39 +57,6 @@ function getWorkerName(): string {
   return match[1];
 }
 
-/**
- * Was hardcoded to Carapace's own real deployed Worker
- * (carapace-mcp-remote.mknoel88.workers.dev) — a real bug, found live
- * 2026-07-24 while testing create-carapace's generated my-blog project:
- * this script ships as part of the app template, so every generated
- * project printed a curl command pointing at Carapace's own production
- * Worker instead of its own. Reads wrangler's own stored OAuth session
- * (same trick provision-cloudflare.ts's getWranglerOAuthToken uses) to
- * ask Cloudflare directly for the account's real workers.dev subdomain,
- * rather than guessing or hardcoding it.
- */
-function getWranglerOAuthToken(): string {
-  const configPath = path.join(process.env.HOME ?? '', 'Library', 'Preferences', '.wrangler', 'config', 'default.toml');
-  const toml = fs.readFileSync(configPath, 'utf8');
-  const match = toml.match(/^oauth_token = "([^"]+)"/m);
-  if (!match) throw new Error(`Could not find oauth_token in ${configPath} — run wrangler login first.`);
-  return match[1];
-}
-
-async function cloudflareApi(token: string, apiPath: string): Promise<unknown> {
-  const res = await fetch(`https://api.cloudflare.com/client/v4${apiPath}`, { headers: { Authorization: `Bearer ${token}` } });
-  const body = (await res.json()) as { success: boolean; result: unknown; errors: unknown };
-  if (!body.success) throw new Error(`Cloudflare API error for ${apiPath}: ${JSON.stringify(body.errors)}`);
-  return body.result;
-}
-
-async function getWorkerUrl(): Promise<string> {
-  const token = getWranglerOAuthToken();
-  const accounts = (await cloudflareApi(token, '/accounts')) as { id: string }[];
-  const { subdomain } = (await cloudflareApi(token, `/accounts/${accounts[0].id}/workers/subdomain`)) as { subdomain: string };
-  return `${getWorkerName()}.${subdomain}.workers.dev`;
-}
-
 function appendEnvLocal(name: string, value: string): void {
   fs.appendFileSync(ENV_LOCAL, `${name}=${value}\n`);
   process.env[name] = value;
@@ -124,7 +86,6 @@ function pushSecret(name: string, value: string): void {
 async function main() {
   // Generated locally — no external action needed, safe to fabricate.
   const stateSigningKey = ensureGenerated('STATE_SIGNING_KEY', () => randomHex(32));
-  const setupSecret = ensureGenerated('SETUP_SECRET', () => randomHex(16));
 
   // From the GitHub App flow — nothing interactive to offer here if these
   // are missing; create-github-app.ts is its own separate script/flow.
@@ -152,7 +113,6 @@ async function main() {
   }
 
   pushSecret('STATE_SIGNING_KEY', stateSigningKey);
-  pushSecret('SETUP_SECRET', setupSecret);
   pushSecret('GITHUB_APP_ID', githubAppId!);
   // The Worker needs the raw PEM, not the base64 .env.local stores it as
   // (a multi-line PEM doesn't fit cleanly in a KEY=VALUE dotenv line, same
@@ -173,15 +133,9 @@ async function main() {
 
   console.log(DRY_RUN ? '\n[dry-run] Nothing was actually pushed.' : `\nAll secrets pushed to the ${getWorkerName()} Worker.`);
   if (!DRY_RUN) {
-    // The exact resolved value, not a $VAR placeholder someone might
-    // paste literally — that exact mistake already happened once with an
-    // earlier hand-written version of this instruction.
-    const workerUrl = await getWorkerUrl();
-    console.log('\nNext: POST to /setup-client to get the real, one-time client credentials for Claude:\n');
     console.log(
-      `  curl -X POST https://${workerUrl}/setup-client -H "Authorization: Bearer ${setupSecret}" -d "https://claude.ai/api/mcp/auth_callback"\n`,
+      '\nNothing else to do — add the connector in Claude\'s settings with this Worker\'s URL, it registers itself via DCR.',
     );
-    console.log('Re-running this is safe (returns the existing client instead of creating a duplicate) — see that route\'s own comments for why.');
   }
 }
 
