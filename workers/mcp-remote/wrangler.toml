@@ -22,7 +22,7 @@ PREVIEW_WORKER_URL = "https://YOUR_PREVIEW_WORKER_SUBDOMAIN.workers.dev"
 # which stays full-access by default). This excludes only delete_entry,
 # the one permanently-destructive operation. Widen (or unset entirely, for
 # full access) by editing this list.
-MCP_TOOL_ALLOWLIST = "describe_collections,describe_components,list_entries,read_entry,create_entry,edit_entry,create_branch,discard_draft,publish_content,submit_for_review,restore_entry,rollback_content,add_image_url,add_image_data,read_tokens,edit_tokens,read_nav,edit_nav,preview,revalidate,deploy_status,search_entries"
+MCP_TOOL_ALLOWLIST = "describe_collections,describe_components,list_entries,read_entry,create_entry,edit_entry,create_draft,create_branch,discard_draft,publish_content,submit_for_review,restore_entry,rollback_content,add_image_url,add_image_data,read_tokens,edit_tokens,read_nav,edit_nav,preview,revalidate,deploy_status,search_entries,read_collections,edit_collections"
 
 # workers-oauth-provider's own storage for grants/tokens/pre-registered
 # clients. Create your own with:
